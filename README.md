@@ -105,6 +105,8 @@ Build, preview, and export this bar chart race in the browser:
 
 Create a bar chart race from Excel or CSV: [livelychart.com/charts/bar-race](https://livelychart.com/charts/bar-race)
 
+Try the lightweight [Hugging Face animated SVG demo](https://huggingface.co/spaces/Dove1111/livelychart-svg-demo). Its standalone source is in [`hf-space/`](./hf-space/).
+
 ## License
 
 MIT.
