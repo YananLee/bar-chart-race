@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LivelyChart animated bar chart demo</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #152440; background: #eef6fc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; }
+    main { max-width: 900px; margin: auto; padding: 24px; border-radius: 18px; background: white; box-shadow: 0 10px 30px #16436a1a; }
+    h1 { margin: 0; font-size: clamp(26px, 5vw, 38px); }
+    p { color: #52647a; line-height: 1.5; }
+    label { display: block; margin: 18px 0 8px; font-weight: 650; }
+    textarea { width: 100%; min-height: 150px; padding: 14px; border: 1px solid #b5c7d8; border-radius: 10px; font: inherit; resize: vertical; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button, .button { padding: 11px 16px; border: 0; border-radius: 10px; background: #1767ae; color: white; font: inherit; text-decoration: none; cursor: pointer; }
+    .button { background: #138477; }
+    [hidden] { display: none !important; }
+    #preview { margin-top: 18px; overflow: hidden; border: 1px solid #d6e3ed; border-radius: 12px; }
+    #preview svg { display: block; width: 100%; height: auto; }
+    footer { margin-top: 18px; font-size: 14px; }
+    footer a { color: #1767ae; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LivelyChart animated bar chart</h1>
+    <p>Enter one label and number per line. Preview an animated chart, then download it as SVG. Your data stays in this browser.</p>
+    <label for="data">Chart data (label, value)</label>
+    <textarea id="data">Design, 92
+Video, 78
+Charts, 64
+Social, 48</textarea>
+    <div class="row">
+      <button id="generate" type="button">Generate chart</button>
+      <a id="download" class="button" download="livelychart-bars.svg" hidden>Download SVG</a>
+    </div>
+    <p id="message" role="status"></p>
+    <div id="preview" aria-label="Animated chart preview"></div>
+    <footer>Make more charts at <a href="https://livelychart.com/" target="_blank" rel="noopener noreferrer">LivelyChart.com</a>.</footer>
+  </main>
+  <script>
+    const input = document.getElementById('data');
+    const preview = document.getElementById('preview');
+    const message = document.getElementById('message');
+    const download = document.getElementById('download');
+    let currentUrl;
+    function escapeXml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[char]);
+    }
+    function buildChart(raw) {
+      const lines = raw.trim().split(/\r?\n/).filter(line => line.trim());
+      if (!lines.length || lines.length > 12) throw new Error('Enter 1 to 12 rows.');
+      const rows = lines.map((line, index) => {
+        const comma = line.lastIndexOf(',');
+        if (comma < 1) throw new Error(`Row ${index + 1}: use Label, Value.`);
+        const label = line.slice(0, comma).trim();
+        const valueText = line.slice(comma + 1).trim();
+        const value = Number(valueText);
+        if (!label || label.length > 45 || !valueText || !Number.isFinite(value) || value < 0) throw new Error(`Row ${index + 1}: use a label up to 45 characters and a non-negative number.`);
+        return {label, value};
+      }).sort((a, b) => b.value - a.value);
+      const max = Math.max(...rows.map(row => row.value), 1);
+      const height = 90 + rows.length * 48;
+      const colors = ['#1266b0','#0c8d91','#7455b2','#db7452','#4c86bc','#ab5c9a'];
+      const bars = rows.map((row, i) => {
+        const y = 68 + i * 48;
+        const width = Math.round(470 * row.value / max);
+        const safeLabel = escapeXml(row.label.length > 17 ? row.label.slice(0, 16) + '…' : row.label);
+        const safeValue = escapeXml(String(row.value));
+        return `<text x="26" y="${y + 23}" font-size="16" fill="#152440">${safeLabel}</text><rect x="245" y="${y}" width="0" height="30" rx="5" fill="${colors[i % colors.length]}"><animate attributeName="width" from="0" to="${width}" dur="0.9s" begin="${(i * 0.1).toFixed(1)}s" fill="freeze"/></rect><text x="${254 + width}" y="${y + 22}" font-size="15" fill="#304157">${safeValue}</text>`;
+      }).join('');
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${height}" viewBox="0 0 800 ${height}" role="img" aria-label="Animated bar chart"><rect width="100%" height="100%" fill="#fff"/><text x="26" y="42" font-size="24" font-weight="700" fill="#152440">Animated bar chart</text><g font-family="Arial,sans-serif">${bars}</g></svg>`;
+    }
+    function generate() {
+      try {
+        const svg = buildChart(input.value);
+        preview.innerHTML = svg;
+        if (currentUrl) URL.revokeObjectURL(currentUrl);
+        currentUrl = URL.createObjectURL(new Blob([svg], {type:'image/svg+xml'}));
+        download.href = currentUrl;
+        download.hidden = false;
+        message.textContent = 'Chart ready. Download the SVG to reuse it.';
+      } catch (error) {
+        preview.textContent = '';
+        download.hidden = true;
+        message.textContent = error.message;
+      }
+    }
+    document.getElementById('generate').addEventListener('click', generate);
+    generate();
+  </script>
+</body>
+</html>
